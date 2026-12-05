@@ -1,0 +1,86 @@
+SESSION 10 · AI-ASSISTED SQL WRITING AND CHECKING · PROMPTS TO PASTE INTO A CHAT PAGE
+Use any free chat page: ChatGPT (chatgpt.com), Claude (claude.ai) or Gemini (gemini.google.com).
+Paste ONE prompt at a time. Copy the SQL from the reply into sqliteonline.com and click Run.
+AI replies change from run to run. Whatever you get back, run the four checks on it:
+  Names · Filters · Shape · Numbers.
+
+=====================================================================
+P1 · BLOCK 2 · A COMPLETE PROMPT (zero-shot, with the schema)
+=====================================================================
+Task: Write one SQL query. For SHOP-A products listed in March 2025, show each category with its product count and total price. Keep only categories with a total of at least 1000. Biggest total first. Top 3 only.
+Context: Database SQLite. Table shop_a_products(product_id INT, product_code TEXT, title TEXT, price_rupees INT (can be NULL), shop_code TEXT ('SHOP-A' or 'SHOP-B'), category TEXT, listed_date DATE as 'YYYY-MM-DD').
+Answer format: only the SQL, in one code block.
+Constraints: use only these columns; do not change any data.
+
+Expected rows when correct: kurta 9 ₹6042 · dupatta 6 ₹4045 · bag 6 ₹3995
+
+=====================================================================
+P2 · BLOCK 2 · THE SAME ASK WITH NO SCHEMA (watch the AI invent names)
+=====================================================================
+Give me the March totals for Seller A by category.
+
+What to look for: invented table/column names (products, price, shop, month, sales...). Running it gives "no such table" or "no such column".
+
+=====================================================================
+YOUR TURN · BLOCK 2 · fill the blanks, then paste
+=====================================================================
+Task: Write one SQL query. For ______ products listed in ______ 2025, show each category with its product count. Biggest count first.
+Context: Database SQLite. Table shop_a_products(______).
+Answer format: ______
+Constraints: use only these columns; do not change any data.
+
+Question: SHOP-B products listed in February 2025, how many per category, biggest first?
+Expected: 6 rows · shoes 4, kurta 3, dupatta 2, jeans 2, bag 1, top 1
+
+=====================================================================
+P3 · BLOCK 3 · FEW-SHOT (one worked example from last session)
+=====================================================================
+Task: Write one SQL query for the new question.
+Context: SQLite table shop_a_products(product_id, product_code, title, price_rupees, shop_code, category, listed_date).
+Example question: Show each stall with its coupon count and total rupees, biggest total first.
+Example SQL: SELECT stall_name, COUNT(*) AS coupon_count, SUM(amount_rs) AS total_rs FROM fest_coupons WHERE stall_name IS NOT NULL GROUP BY stall_name ORDER BY total_rs DESC, stall_name;
+New question: For SHOP-A products listed in March 2025, show each category with its product count and total price, totals of at least 1000, biggest first, top 3.
+Answer format: only the SQL, with column names in the same style as the example.
+
+What to compare with P1: same rows; the column names now copy the example (product_count, total_rs) and ORDER BY gains ", category" as a tie-breaker.
+
+=====================================================================
+P4 · BLOCK 5 · ASK THE AI TO FIX IT, WITH EVIDENCE
+=====================================================================
+Here is your query:
+SELECT category, COUNT(*) AS product_count, SUM(price_rupees) AS total_rs FROM shop_a_products WHERE shop_code = 'SHOP-A' GROUP BY category HAVING SUM(price_rupees) >= 1000 ORDER BY total_rs DESC, category LIMIT 3;
+Evidence: it used 64 rows, but the question needs only SHOP-A products listed in March 2025, which is 30 rows.
+Fix: change only the WHERE clause. Keep every other clause the same. Database: SQLite. Answer with only the SQL.
+
+Test the reply: kurta 9 products ₹6042 (not ₹9386).
+
+=====================================================================
+P5 · BLOCK 6 · ASK THE AI TO EXPLAIN A QUERY (then check its explanation)
+=====================================================================
+Explain in one sentence what this SQLite query returns:
+SELECT stall_name, coupon_day, SUM(amount_rs) AS day_total_rs FROM fest_coupons WHERE stall_name IS NOT NULL AND coupon_day <> 'Sun' GROUP BY stall_name, coupon_day HAVING COUNT(*) >= 5 ORDER BY day_total_rs ASC, stall_name LIMIT 4;
+
+Check: does its sentence mention (1) no Sunday, (2) named stalls only, (3) per stall AND day, (4) at least 5 coupons, (5) lowest 4? Remove the HAVING line and re-run to see why (4) matters.
+
+=====================================================================
+PRACTICE LAB PROMPTS
+=====================================================================
+EASY (zero-shot + Numbers check)
+Task: Write one SQL query that shows how many products each shop has. Biggest count first.
+Context: Database SQLite. Table shop_a_products(product_id INT, product_code TEXT, title TEXT, price_rupees INT (can be NULL), shop_code TEXT ('SHOP-A' or 'SHOP-B'), category TEXT, listed_date DATE as 'YYYY-MM-DD').
+Answer format: only the SQL, in one code block.
+Check: the counts must add up to 100 (SELECT COUNT(*) FROM shop_a_products;). Expect SHOP-A 64, SHOP-B 36.
+
+MEDIUM (few-shot report)
+Task: Write one SQL query for the new question.
+Context: SQLite table fest_coupons(coupon_id INT, coupon_code TEXT, stall_name TEXT (can be NULL), amount_rs INT, coupon_day TEXT ('Fri', 'Sat' or 'Sun'), coupon_date DATE).
+Example question: Show each stall with its coupon count and total rupees, biggest total first.
+Example SQL: SELECT stall_name, COUNT(*) AS coupon_count, SUM(amount_rs) AS total_rs FROM fest_coupons WHERE stall_name IS NOT NULL GROUP BY stall_name ORDER BY total_rs DESC, stall_name;
+New question: For Saturday coupons only, show each stall with its coupon count and total rupees, keeping stalls with a total of at least 600, biggest total first.
+Answer format: only the SQL, with column names in the same style as the example.
+Expect 5 rows: Chilli Bites 14 ₹2198, Spice Route 5 ₹739, Masala Pop 5 ₹710, Desi Donut 5 ₹690, Frost Cone 4 ₹640.
+
+CHALLENGE (find and fix 2 bugs; no prompt needed, but you may ask the AI with evidence like P4)
+Question: SHOP-A products listed in April 2025, product count per category, biggest first.
+Draft (in Session10_Live_Queries.sql, "LAB C"):
+SELECT category, COUNT(price_rupees) AS product_count FROM shop_a_products WHERE shop_code = 'SHOP-A' AND listed_date BETWEEN '2025-03-01' AND '2025-03-31' GROUP BY category ORDER BY product_count DESC, category;
