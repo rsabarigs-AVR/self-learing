@@ -1,0 +1,35 @@
+name: Sync External Repositories
+
+on:
+  schedule:
+    # Runs automatically every 6 hours
+    - cron: '0 */6 * * *'
+  workflow_dispatch: # Allows you to click "Run workflow" manually anytime
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout my repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configure Git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+      - name: Sync IITP-AIAG-TA-I-2610
+        run: |
+          git subtree pull --prefix=IITP-AIAG https://github.com/gokulssneeea-cpu/IITP-AIAG-TA-I-2610.git main --squash -m "Sync IITP-AIAG"
+
+      - name: Sync Tutorials
+        run: |
+          git subtree pull --prefix=Tutorials https://github.com/prakashkmuthu/Tutorials.git main --squash -m "Sync Tutorials"
+
+      - name: Push synced changes
+        run: git push origin main
